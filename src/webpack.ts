@@ -152,7 +152,9 @@ class CodeTransformerWebpackPlugin {
                     compilation.hooks.processAssets.tap(
                         {
                             name: 'code-transformer',
-                            stage: webpack.Compilation.PROCESS_ASSETS_STAGE_SUMMARIZE,
+                            // Prepend before SourceMapDevToolPlugin runs (PROCESS_ASSETS_STAGE_DEV_TOOLING)
+                            // so webpack shifts source map mappings to account for the injected code.
+                            stage: webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONS,
                         },
                         () => {
                             const state: DiagnosticsState | undefined = compilation[DIAGNOSTICS_STATE_KEY];
