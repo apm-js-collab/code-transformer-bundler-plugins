@@ -168,6 +168,53 @@ describe('Webpack integration tests', () => {
         expect(map.sourcesContent[map.sources.indexOf(moduleSources[0])]).toBe(testCase.code);
     });
 
+    it('should prepend injectDiagnostics before source map generation so mappings stay aligned', async () => {
+        const testCase = commonTestCases.esmodule;
+        const testFile = join(fixture.moduleDir, testCase.filename);
+        writeFileSync(testFile, testCase.code);
+
+        const banner = '/* orchestrion-diagnostics */\n';
+        const compiler = webpack({
+            mode: 'production',
+            context: realpathSync(fixture.testDir),
+            entry: testFile,
+            devtool: 'source-map',
+            output: {
+                path: join(fixture.testDir, 'dist'),
+                filename: 'bundle.js',
+            },
+            plugins: [
+                codeTransformerPlugin({
+                    instrumentations: [testCase.instrumentation],
+                    injectDiagnostics: () => banner,
+                }),
+            ],
+            externals: Array.from(builtinModules),
+            optimization: {
+                minimize: false,
+            },
+        });
+
+        await new Promise<void>((resolve, reject) => {
+            compiler.run((err, stats) => {
+                if (err) return reject(err);
+                if (stats?.hasErrors()) return reject(new Error(stats.toString()));
+                compiler.close(() => resolve());
+            });
+        });
+
+        const bundle = readFileSync(join(fixture.testDir, 'dist', 'bundle.js'), 'utf8');
+        expect(bundle.startsWith(banner)).toBe(true);
+
+        const map = JSON.parse(readFileSync(join(fixture.testDir, 'dist', 'bundle.js.map'), 'utf8'));
+        const moduleSources = map.sources.filter((s: string) => s.includes('esmodule.js'));
+        expect(moduleSources).toEqual(['webpack:///./node_modules/test-module/esmodule.js']);
+        // A ConcatSource prepended at PROCESS_ASSETS_STAGE_ADDITIONS causes webpack to
+        // record a leading empty line in `mappings` (';...') so line 1 of the original
+        // module maps to line 2+ of bundle.js instead of being off by the banner's lines.
+        expect(map.mappings.startsWith(';')).toBe(true);
+    });
+
     it('should inject diagnostics code with webpack', async () => {
         const testCase = commonTestCases.esmodule;
         const testFile = join(fixture.moduleDir, testCase.filename);
