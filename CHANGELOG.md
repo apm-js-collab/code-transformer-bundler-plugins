@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.7](https://github.com/apm-js-collab/code-transformer-bundler-plugins/compare/code-transformer-bundler-plugins-v0.7.6...code-transformer-bundler-plugins-v0.7.7) (2026-12-05)
+
+
+### Bug Fixes
+
+* **webpack:** prepend diagnostics banner before source map generation ([#55](https://github.com/apm-js-collab/code-transformer-bundler-plugins/issues/55)) ([fb8fb6d](https://github.com/apm-js-collab/code-transformer-bundler-plugins/commit/fb8fb6da8fd8c9a70ebeeae3901774a4b401c37d))
+
 ## [0.7.6](https://github.com/apm-js-collab/code-transformer-bundler-plugins/compare/code-transformer-bundler-plugins-v0.7.5...code-transformer-bundler-plugins-v0.7.6) (2026-10-28)
 
 
