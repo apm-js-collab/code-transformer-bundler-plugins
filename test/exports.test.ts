@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readdirSync, readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
@@ -9,6 +9,9 @@ const root = join(__dirname, '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as {
     name: string;
     exports: Record<string, unknown>;
+    dependencies?: Record<string, string>;
+    peerDependencies?: Record<string, string>;
+    peerDependenciesMeta?: Record<string, { optional?: boolean }>;
 };
 
 function collectLeafPaths(value: unknown): string[] {
@@ -98,5 +101,33 @@ describe('package.json exports', () => {
             expect(stderr).toBe('');
             expect(status).toBe(0);
         });
+    });
+
+    it('declares every external type-declaration dependency as an optional peer dependency', () => {
+        const declaredDeps = new Set(Object.keys(pkg.dependencies ?? {}));
+        const referencedExternals = new Set<string>();
+
+        for (const formatDir of ['dist/esm', 'dist/cjs']) {
+            for (const file of readdirSync(join(root, formatDir))) {
+                if (!file.endsWith('.d.ts')) continue;
+                const dts = readFileSync(join(root, formatDir, file), 'utf8');
+                for (const match of dts.matchAll(/from\s+['"]([^'"]+)['"]/g)) {
+                    const specifier = match[1];
+                    if (specifier.startsWith('.')) continue;
+                    const pkgName = specifier.startsWith('@')
+                        ? specifier.split('/').slice(0, 2).join('/')
+                        : specifier.split('/')[0];
+                    if (!declaredDeps.has(pkgName)) {
+                        referencedExternals.add(pkgName);
+                    }
+                }
+            }
+        }
+
+        expect([...referencedExternals].sort()).toEqual(['esbuild', 'rollup', 'vite', 'webpack']);
+        for (const peer of referencedExternals) {
+            expect(pkg.peerDependencies?.[peer]).toBeTruthy();
+            expect(pkg.peerDependenciesMeta?.[peer]).toEqual({ optional: true });
+        }
     });
 });
