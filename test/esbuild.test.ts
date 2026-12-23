@@ -290,6 +290,36 @@ export class HttpClient {
         let output = new TextDecoder().decode(result.outputFiles[0].contents);
         expect(output).toContain('test:commonjs');        // Normalize file paths in output for consistent snapshots
     });
+
+    it('should ignore virtual modules in non-file namespaces', async () => {
+        const entryFile = join(fixture.testDir, 'entry.js');
+        writeFileSync(entryFile, "import value from 'virtual:example.js'; console.log(value);");
+
+        const virtualPlugin = {
+            name: 'virtual-example',
+            setup(build: any) {
+                build.onResolve({ filter: /^virtual:example\.js$/ }, () => ({
+                    path: 'virtual:example.js',
+                    namespace: 'virtual',
+                }));
+                build.onLoad({ filter: /.*/, namespace: 'virtual' }, () => ({
+                    contents: 'export default 42;',
+                    loader: 'js' as const,
+                }));
+            },
+        };
+
+        const result = await build({
+            entryPoints: [entryFile],
+            bundle: true,
+            write: false,
+            format: 'esm',
+            platform: 'node',
+            plugins: [codeTransformerPlugin({ instrumentations: [] }), virtualPlugin],
+        });
+
+        expect(result.outputFiles[0].text).toContain('42');
+    });
 });
 
 describe('esbuild injectDiagnostics entry point injection', () => {

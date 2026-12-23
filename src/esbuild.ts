@@ -98,7 +98,7 @@ export default function codeTransformerEsbuild(
                 transformer = createCodeTransformer(options);
             });
 
-            build.onLoad({ filter }, (args) => {
+            build.onLoad({ filter, namespace: 'file' }, (args) => {
                 const code = readFileSync(args.path, 'utf8');
                 const result = transformer.transform(code, args.path);
                 if (!result) return null;
