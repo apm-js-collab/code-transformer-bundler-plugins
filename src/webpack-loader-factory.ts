@@ -1,6 +1,7 @@
-import { create, ModuleType, type CustomTransform } from '@apm-js-collab/code-transformer';
-import { join, extname } from 'path';
+import { create, type CustomTransform } from '@apm-js-collab/code-transformer';
+import { join } from 'path';
 import { readFileSync } from 'fs';
+import { detectModuleType } from './detect-module-type.js';
 import * as moduleDetailsFromPathImport from 'module-details-from-path';
 import {
     deserializeInstrumentations,
@@ -196,18 +197,6 @@ export function createLoader(
             return callback(null, code, inputSourceMap);
         }
 
-        // Determine if this is an ES module using multiple methods for accurate detection
-        const ext = extname(resourcePath);
-        let moduleType: ModuleType =
-            ext === '.mjs' || ext === '.ts' || ext === '.tsx' ? 'esm' : 'unknown';
-
-        // For .js files, use content analysis for module detection
-        if (ext === '.js') {
-            moduleType = code.includes('export ') || code.includes('import ') ? 'esm' : 'cjs';
-        } else if (ext === '.cjs') {
-            moduleType = 'cjs';
-        }
-
         // Try to get module details from the file path
         const moduleDetails = moduleDetailsFromPath(resourcePath);
 
@@ -235,6 +224,13 @@ export function createLoader(
 
         if (!transformer) {
             // No instrumentations match this file
+            return callback(null, code, inputSourceMap);
+        }
+
+        const moduleType = detectModuleType(resourcePath, code);
+
+        if (moduleType === 'unknown') {
+            getDiagnosticsState(this)?.failedModules.add(moduleDetails.name);
             return callback(null, code, inputSourceMap);
         }
 

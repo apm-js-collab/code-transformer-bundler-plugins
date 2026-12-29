@@ -144,6 +144,53 @@ describe('Webpack loader tests', () => {
         });
     });
 
+    it('should treat a CommonJS module that mentions import and export or uses import() as CommonJS', async () => {
+        const testCase = commonTestCases.commonjs;
+        const testFile = join(fixture.moduleDir, testCase.filename);
+        writeFileSync(
+            testFile,
+            `// Users import this file, and we export one function.\nasync function load() { return import('util'); }\n${testCase.code}`,
+        );
+
+        const compiler = webpack({
+            mode: 'production',
+            target: 'node',
+            entry: testFile,
+            output: {
+                path: join(fixture.testDir, 'dist'),
+                filename: 'bundle.js',
+                library: { type: 'commonjs2' },
+            },
+            module: {
+                rules: [
+                    {
+                        test: /\.js$/,
+                        use: {
+                            loader: require.resolve('../dist/cjs/webpack-loader.cjs'),
+                            options: { instrumentations: [testCase.instrumentation] },
+                        },
+                    },
+                ],
+            },
+            optimization: { minimize: false },
+        });
+
+        await new Promise<void>((resolve, reject) => {
+            compiler.run((err, stats) => {
+                if (err || stats?.hasErrors()) {
+                    reject(err ?? new Error(stats?.toString()));
+                    return;
+                }
+                compiler.close(() => resolve());
+            });
+        });
+
+        const outputPath = join(fixture.testDir, 'dist', 'bundle.js');
+        expect(readFileSync(outputPath, 'utf8')).toContain('test:commonjs');
+        // An injected `import` makes webpack treat the file as an ES module, which throws on `module.exports`.
+        expect(require(outputPath).testFunction).toBeTypeOf('function');
+    });
+
     it('should transform basic modules using webpack loader API', async () => {
         const testCase = commonTestCases.basic;
         const testFile = join(fixture.moduleDir, testCase.filename);
