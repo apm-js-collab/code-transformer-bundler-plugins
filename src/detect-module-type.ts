@@ -9,8 +9,9 @@ export function detectModuleType(id: string, code: string): ModuleType {
     if (ext === '.js') {
       try {
         lexerInitSync();
-        const [imports, exports] = lexerParse(code);
-        return imports.length > 0 || exports.length > 0 ? 'esm' : 'cjs';
+        // Only static `import`/`export` and `import.meta` make a module ESM; CommonJS can use `import()`.
+        const [, , , hasModuleSyntax] = lexerParse(code);
+        return hasModuleSyntax ? 'esm' : 'cjs';
       } catch (_) {
         // ignore
       }

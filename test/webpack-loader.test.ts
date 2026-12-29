@@ -144,10 +144,13 @@ describe('Webpack loader tests', () => {
         });
     });
 
-    it('should treat a CommonJS module that mentions import and export in comments as CommonJS', async () => {
+    it('should treat a CommonJS module that mentions import and export or uses import() as CommonJS', async () => {
         const testCase = commonTestCases.commonjs;
         const testFile = join(fixture.moduleDir, testCase.filename);
-        writeFileSync(testFile, `// Users import this file, and we export one function.\n${testCase.code}`);
+        writeFileSync(
+            testFile,
+            `// Users import this file, and we export one function.\nasync function load() { return import('util'); }\n${testCase.code}`,
+        );
 
         const compiler = webpack({
             mode: 'production',
