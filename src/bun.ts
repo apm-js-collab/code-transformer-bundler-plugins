@@ -1,6 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import {
     createCodeTransformer,
+    injectAfterUseStrict,
     isJsFile,
     type CodeTransformerPluginOptions,
 } from './core.js';
@@ -110,7 +111,7 @@ export default function codeTransformerBun(
                     }
 
                     const code = readFileSync(artifact.path, 'utf8');
-                    writeFileSync(artifact.path, injectCode + code);
+                    writeFileSync(artifact.path, injectAfterUseStrict(code, injectCode));
                 }
             });
         },

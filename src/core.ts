@@ -16,6 +16,14 @@ export const COMMENT_USE_STRICT_REGEX =
   // Note: CodeQL complains that this regex potentially has n^2 runtime. This likely won't affect realistic files.
   /^(?:\s*|\/\*(?:.|\r|\n)*?\*\/|\/\/.*[\n\r])*(?:"[^"]*";|'[^']*';)?/;
 
+export function injectAfterUseStrict(code: string, injectCode: string): string {
+  const match = code.match(COMMENT_USE_STRICT_REGEX)?.[0];
+  if (!match) {
+    return injectCode + code;
+  }
+  return code.slice(0, match.length) + injectCode + code.slice(match.length);
+}
+
 function stripQueryAndHashFromPath(path: string): string {
   // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
   return path.split("?")[0]!.split("#")[0]!;

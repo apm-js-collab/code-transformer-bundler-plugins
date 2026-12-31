@@ -430,4 +430,27 @@ describe('esbuild injectDiagnostics entry point injection', () => {
             expect(file.text).toContain('transformedModules=test-module');
         }
     });
+
+    it('should inject diagnostics after a leading "use strict" directive', async () => {
+        const strictEntry = join(fixture.testDir, 'strict-entry.js');
+        writeFileSync(strictEntry, '"use strict";\nexport const x = 1;\n');
+
+        const result = await build({
+            entryPoints: [strictEntry],
+            bundle: true,
+            write: false,
+            format: 'cjs',
+            platform: 'node',
+            plugins: [
+                codeTransformerPlugin({
+                    instrumentations: [],
+                    injectDiagnostics: () => 'globalThis.__diag = true;\n',
+                }),
+            ],
+        });
+
+        const output = result.outputFiles[0].text;
+        expect(output.trimStart().startsWith('"use strict";')).toBe(true);
+        expect(output).toContain('globalThis.__diag = true;');
+    });
 });
