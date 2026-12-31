@@ -3,6 +3,7 @@ import { readFileSync, realpathSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 import {
     createCodeTransformer,
+    injectAfterUseStrict,
     isJsFile,
     type CodeTransformerPluginOptions,
 } from './core.js';
@@ -151,7 +152,7 @@ export default function codeTransformerEsbuild(
                         }
 
                         const code = decoder.decode(file.contents);
-                        file.contents = encoder.encode(injectCodeRaw + code);
+                        file.contents = encoder.encode(injectAfterUseStrict(code, injectCodeRaw));
                     }
 
                     return;
@@ -163,7 +164,7 @@ export default function codeTransformerEsbuild(
                     }
 
                     const code = readFileSync(outputPath, 'utf8');
-                    writeFileSync(outputPath, injectCodeRaw + code);
+                    writeFileSync(outputPath, injectAfterUseStrict(code, injectCodeRaw));
                 }
             });
         },
